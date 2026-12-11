@@ -1,0 +1,42 @@
+# Development-only Postgres for the Occludra Cloud control plane.
+# Does not alter the existing self-hosted data plane in docker-compose.yml.
+#
+#   docker compose -f docker-compose.cloud.yml up -d
+#
+# Credentials match web/.env.example. Do not use these in production.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: occludra-cloud-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: occludra
+      POSTGRES_PASSWORD: occludra_dev_password
+      POSTGRES_DB: occludra_cloud
+    ports:
+      - "5432:5432"
+    volumes:
+      - occludra_cloud_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U occludra -d occludra_cloud"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Shared request-budget counters for the gateway (cloud mode only).
+  # No persistence: counters expire at each UTC period boundary by design.
+  redis:
+    image: redis:7-alpine
+    container_name: occludra-cloud-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  occludra_cloud_pgdata:

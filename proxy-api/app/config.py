@@ -35,6 +35,19 @@ class Settings(BaseSettings):
 
     config_path: str = "/app/config/gateway.yaml"
 
+    # ── Cloud control-plane integration (disabled by default) ────────────────
+    # With cloud mode off the gateway keeps authenticating from gateway.yaml and
+    # never touches Postgres/Redis. See prompts/04-budget-enforcement.md.
+    cloud_mode_enabled: bool = False
+    cloud_database_url: str = ""
+    redis_url: str = ""
+    gateway_key_pepper: str = ""
+    control_plane_url: str = ""
+    audit_ingest_secret: str = ""
+    budget_cache_ttl_seconds: int = 30
+    budget_key_prefix: str = "occludra:budget"
+    loop_key_prefix: str = "occludra:loop"
+
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8", "extra": "ignore"}
 
 

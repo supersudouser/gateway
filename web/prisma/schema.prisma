@@ -1,0 +1,299 @@
+// Occludra Cloud control-plane schema.
+// The gateway data plane (proxy-api/) remains the source of truth for request
+// security. This database stores tenants, workspace structure, and metadata.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  owner
+  admin
+  member
+  viewer
+}
+
+enum Environment {
+  dev
+  staging
+  prod
+}
+
+enum KeyStatus {
+  active
+  revoked
+}
+
+enum CredentialStatus {
+  active
+  disabled
+}
+
+enum DlpAction {
+  redact
+  block
+}
+
+enum AuditOutcome {
+  allowed
+  redacted
+  blocked_pii
+  blocked_prompt_injection
+  blocked_dlp_unavailable
+  blocked_budget
+  blocked_loop
+  error
+}
+
+enum LoopAction {
+  block
+  cooldown
+}
+
+enum BudgetPeriod {
+  hourly
+  daily
+  monthly
+}
+
+enum BudgetMetric {
+  requests
+}
+
+model User {
+  id                 String          @id @default(cuid())
+  email              String          @unique
+  passwordHash       String          @map("password_hash")
+  name               String?
+  createdAt          DateTime        @default(now()) @map("created_at")
+  memberships        Membership[]
+  teamMembers        TeamMember[]
+  createdGatewayKeys GatewayApiKey[] @relation("GatewayKeyCreator")
+
+  @@map("users")
+}
+
+model Organization {
+  id          String       @id @default(cuid())
+  name        String
+  createdAt   DateTime     @default(now()) @map("created_at")
+  memberships Membership[]
+  projects    Project[]
+  teams       Team[]
+  auditEvents AuditEvent[]
+
+  @@map("organizations")
+}
+
+model Membership {
+  id           String       @id @default(cuid())
+  orgId        String       @map("org_id")
+  userId       String       @map("user_id")
+  role         Role
+  createdAt    DateTime     @default(now()) @map("created_at")
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([orgId, userId])
+  @@index([userId])
+  @@map("memberships")
+}
+
+model Project {
+  id                  String               @id @default(cuid())
+  orgId               String               @map("org_id")
+  teamId              String?              @map("team_id")
+  name                String
+  environment         Environment
+  createdAt           DateTime             @default(now()) @map("created_at")
+  organization        Organization         @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  team                Team?                @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  gatewayApiKeys      GatewayApiKey[]
+  providerCredentials ProviderCredential[]
+  dlpPolicy           DlpPolicy?
+  budget              ProjectBudget?
+  loopProtection      ProjectLoopProtection?
+  auditEvents         AuditEvent[]
+
+  @@index([orgId])
+  @@index([teamId])
+  @@map("projects")
+}
+
+model Team {
+  id           String       @id @default(cuid())
+  orgId        String       @map("org_id")
+  name         String
+  createdAt    DateTime     @default(now()) @map("created_at")
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  projects     Project[]
+  members      TeamMember[]
+
+  @@unique([orgId, name])
+  @@index([orgId])
+  @@map("teams")
+}
+
+model TeamMember {
+  id        String   @id @default(cuid())
+  teamId    String   @map("team_id")
+  userId    String   @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, userId])
+  @@index([userId])
+  @@map("team_members")
+}
+
+// Gateway API keys authenticate customer applications against the data plane.
+// Only the HMAC hash and a masked preview are stored; the raw key is shown once
+// in the creation response and never persisted.
+model GatewayApiKey {
+  id         String    @id @default(cuid())
+  projectId  String    @map("project_id")
+  name       String
+  keyPrefix  String    @map("key_prefix")
+  keyHash    String    @unique @map("key_hash")
+  maskedKey  String    @map("masked_key")
+  status     KeyStatus @default(active)
+  createdBy  String    @map("created_by")
+  lastUsedAt DateTime? @map("last_used_at")
+  revokedAt  DateTime? @map("revoked_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  creator User    @relation("GatewayKeyCreator", fields: [createdBy], references: [id])
+  auditEvents AuditEvent[]
+
+  @@index([projectId])
+  @@map("gateway_api_keys")
+}
+
+// Upstream provider API keys, encrypted at rest with APP_ENCRYPTION_KEY.
+// The UI only ever sees `maskedKey`.
+model ProviderCredential {
+  id              String           @id @default(cuid())
+  projectId       String           @map("project_id")
+  provider        String
+  encryptedApiKey String           @map("encrypted_api_key") @db.Text
+  maskedKey       String           @map("masked_key")
+  status          CredentialStatus @default(active)
+  defaultModel    String?          @map("default_model")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, provider])
+  @@index([projectId])
+  @@map("provider_credentials")
+}
+
+// DLP policy per project. PROMPT_INJECTION is always enforced regardless of the
+// stored entity list; the column is pinned to true and re-asserted on every write.
+model DlpPolicy {
+  id                         String    @id @default(cuid())
+  projectId                  String    @unique @map("project_id")
+  action                     DlpAction
+  confidenceThreshold        Float     @map("confidence_threshold")
+  entitiesJson               Json      @map("entities_json")
+  promptInjectionAlwaysBlock Boolean   @default(true) @map("prompt_injection_always_block")
+  version                    Int       @default(1)
+  updatedBy                  String?   @map("updated_by")
+  createdAt                  DateTime  @default(now()) @map("created_at")
+  updatedAt                  DateTime  @updatedAt @map("updated_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("dlp_policies")
+}
+
+// Per-project request budget configuration. The gateway enforces the limit
+// against a Redis counter; this table is the control-plane source of truth and
+// is cached by the data plane for a few seconds.
+model ProjectBudget {
+  id                    String       @id @default(cuid())
+  projectId             String       @unique @map("project_id")
+  enabled               Boolean      @default(false)
+  period                BudgetPeriod @default(daily)
+  metric                BudgetMetric @default(requests)
+  limitValue            Int          @map("limit_value")
+  warningThresholdsJson Json         @default("[50,80,90]") @map("warning_thresholds_json")
+  updatedBy             String?      @map("updated_by")
+  createdAt             DateTime     @default(now()) @map("created_at")
+  updatedAt             DateTime     @updatedAt @map("updated_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("project_budgets")
+}
+
+// Per-project recursive loop protection. The gateway fingerprints requests and
+// counts repeats in a Redis window; this table is the control-plane source of
+// truth and is cached by the data plane for a few seconds.
+model ProjectLoopProtection {
+  id                        String     @id @default(cuid())
+  projectId                 String     @unique @map("project_id")
+  enabled                   Boolean    @default(false)
+  windowSeconds             Int        @default(60) @map("window_seconds")
+  repeatThreshold           Int        @default(5) @map("repeat_threshold")
+  action                    LoopAction @default(block)
+  cooldownSeconds           Int        @default(300) @map("cooldown_seconds")
+  fingerprintDimensionsJson Json       @default("[\"api_key\",\"provider\",\"model\",\"prompt\"]") @map("fingerprint_dimensions_json")
+  allowlistModelsJson       Json       @default("[]") @map("allowlist_models_json")
+  updatedBy                 String?    @map("updated_by")
+  createdAt                 DateTime   @default(now()) @map("created_at")
+  updatedAt                 DateTime   @updatedAt @map("updated_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("project_loop_protection")
+}
+
+// Append-only request metadata. Raw prompts, responses, and PII values are
+// never stored here — only outcomes, counts, entity types, IDs, and timings.
+model AuditEvent {
+  id                String       @id @default(cuid())
+  orgId             String       @map("org_id")
+  projectId         String       @map("project_id")
+  requestId         String       @map("request_id")
+  apiKeyId          String?      @map("api_key_id")
+  provider          String?
+  model             String?
+  outcome           AuditOutcome
+  statusCode        Int          @map("status_code")
+  piiDetected       Boolean      @default(false) @map("pii_detected")
+  dlpAction         String?      @map("dlp_action")
+  violationCount    Int          @default(0) @map("violation_count")
+  entityTypesJson   Json         @default("[]") @map("entity_types_json")
+  latencyMs         Int?         @map("latency_ms")
+  dlpLatencyMs      Int?         @map("dlp_latency_ms")
+  upstreamLatencyMs Int?         @map("upstream_latency_ms")
+  errorCode         String?      @map("error_code")
+  budgetPeriod      String?      @map("budget_period")
+  budgetLimit       Int?         @map("budget_limit")
+  budgetUsed        Int?         @map("budget_used")
+  loopFingerprint   String?      @map("loop_fingerprint")
+  loopAction        String?      @map("loop_action")
+  loopRepeatCount   Int?         @map("loop_repeat_count")
+  loopWindowSeconds Int?         @map("loop_window_seconds")
+  loopCooldownUntil DateTime?    @map("loop_cooldown_until")
+  createdAt         DateTime     @default(now()) @map("created_at")
+
+  organization Organization  @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  project      Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  apiKey       GatewayApiKey? @relation(fields: [apiKeyId], references: [id], onDelete: SetNull)
+
+  @@unique([projectId, requestId])
+  @@index([projectId, createdAt(sort: Desc)])
+  @@index([projectId, outcome])
+  @@index([projectId, provider])
+  @@map("audit_events")
+}

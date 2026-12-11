@@ -49,12 +49,28 @@ _http_client: httpx.AsyncClient | None = None
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Manage the shared httpx client lifecycle (startup/shutdown)."""
+    """Manage the shared httpx client and optional cloud runtime lifecycle."""
     global _http_client
     _log.info("startup_begin", log_level=settings.log_level)
     _http_client = httpx.AsyncClient(timeout=10.0)
     _log.info("startup_http_client_ready")
+
+    cloud_runtime = None
+    if settings.cloud_mode_enabled:
+        from .cloud_runtime import build_cloud_runtime
+
+        cloud_runtime = await build_cloud_runtime(settings)
+        if cloud_runtime is None:
+            _log.error("cloud_mode_disabled_due_to_misconfiguration")
+    app.state.cloud = cloud_runtime
+
     yield
+
+    if cloud_runtime is not None:
+        from .cloud_runtime import close_cloud_runtime
+
+        await close_cloud_runtime(cloud_runtime)
+    app.state.cloud = None
     await _http_client.aclose()
 
 
@@ -92,7 +108,7 @@ app.add_middleware(
     allow_origins=settings.cors_origins.split(","),
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=["x-request-id", "x-aisg-latency", "x-dlp-latency"],
+    expose_headers=["x-request-id", "x-aisg-latency", "x-dlp-latency", "x-occludra-budget", "x-occludra-budget-used", "x-occludra-budget-limit", "x-occludra-loop", "x-occludra-loop-count", "x-occludra-loop-limit", "Retry-After"],
 )
 
 
@@ -168,15 +184,25 @@ app.add_middleware(RateLimitMiddleware)
 
 
 class RequestContextMiddleware(BaseHTTPMiddleware):
-    """Attach the shared httpx client and resolved client IP to request.state."""
+    """Attach the shared httpx client, cloud runtime, and client IP to request.state."""
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         request.state.http_client = _http_client
+        request.state.cloud = getattr(request.app.state, "cloud", None)
+        request.state.response_headers = {}
+        request.state.budget_headers = {}
         xff = request.headers.get("x-forwarded-for", "")
         request.state.client_ip = xff.split(",")[0].strip() if xff else (
             request.client.host if request.client else "unknown"
         )
-        return await call_next(request)
+        response = await call_next(request)
+
+        # Security headers are computed inside the handler; copy them onto every
+        # response, including error responses raised as HTTPException.
+        for key, value in getattr(request.state, "response_headers", {}).items():
+            response.headers[key] = value
+
+        return response
 
 
 app.add_middleware(RequestContextMiddleware)

@@ -10,6 +10,10 @@ litellm~=1.56.0
 # HTTP Client (Presidio calls)
 httpx~=0.28.0
 
+# Cloud mode (optional at runtime; required when CLOUD_MODE_ENABLED=true)
+asyncpg~=0.30.0
+redis~=5.2.0
+
 # Structured Logging
 structlog~=24.4.0
 

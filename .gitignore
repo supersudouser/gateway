@@ -25,6 +25,16 @@ htmlcov/
 # Docker
 docker-compose.override.yml
 
+# Next.js control plane (web/)
+web/node_modules/
+web/.next/
+web/out/
+web/.env
+web/.env.local
+web/.env.*.local
+web/*.tsbuildinfo
+web/.vercel/
+
 # IDE
 .vscode/
 .idea/
