@@ -85,17 +85,18 @@ describe("loop incident grouping", () => {
   });
 
   it("skips rows without a fingerprint and respects the limit", () => {
-    const incidents = groupLoopIncidents([
+    const rows = [
       source({ loopFingerprint: null }),
       source({ loopFingerprint: "aaaaaaaaaaaaaaaa", createdAt: "2026-12-10T11:00:00.000Z" }),
       source({ loopFingerprint: "bbbbbbbbbbbbbbbb", createdAt: "2026-12-10T12:00:00.000Z" }),
-    ]);
+    ];
+    const incidents = groupLoopIncidents(rows);
 
     expect(incidents.map((incident) => incident.fingerprint)).toEqual([
       "bbbbbbbbbbbbbbbb",
       "aaaaaaaaaaaaaaaa",
     ]);
-    expect(groupLoopIncidents(incidents.slice(0, 1), 1)).toHaveLength(1);
+    expect(groupLoopIncidents(rows, 1)).toHaveLength(1);
   });
 
   it("defaults unknown actions to block", () => {

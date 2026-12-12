@@ -963,7 +963,7 @@ class TestCloudLoopProtection:
             budget,
             sink,
             loop,
-        ):
+        ), _ctx():
             resp = client.post(
                 "/v1/chat/completions",
                 json=_chat_body(),
@@ -984,7 +984,7 @@ class TestCloudLoopProtection:
             FakeBudgetService(_allowed_decision(applied=False)),
             FakeAuditSink(),
             loop,
-        ):
+        ), _ctx():
             resp = client.post(
                 "/v1/chat/completions",
                 json=_chat_body(),

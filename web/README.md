@@ -96,6 +96,8 @@ are server-only.
 | `GET` | `/api/projects/:projectId/usage?range=24h\|7d\|30d` | Project members; aggregated dashboard metrics, timeseries buckets, recent events. |
 | `GET` | `/api/projects/:projectId/budget` | Project members; stored or default budget plus current-period usage. |
 | `PUT` | `/api/projects/:projectId/budget` | Member+; upserts the budget (requests metric only in v1). |
+| `GET` | `/api/projects/:projectId/loop` | Project members; stored or default loop protection plus blocked count and incident groups. |
+| `PUT` | `/api/projects/:projectId/loop` | Member+; upserts loop settings (strict schema, no bypass fields). |
 
 Unauthenticated control-plane requests return `401`. Authenticated requests
 without sufficient role return `403`, and inaccessible or missing projects
@@ -122,6 +124,11 @@ Project security configuration adds:
   (`hourly | daily | monthly`), metric (`requests`), integer limit, warning
   thresholds JSON, `updated_by`. Postgres is the configuration source of truth;
   the gateway keeps the counter in Redis.
+- `ProjectLoopProtection` — unique per project, `enabled`, counting window,
+  repeat threshold, `block | cooldown` action, cooldown seconds, fingerprint
+  dimensions JSON (`api_key | provider | model | prompt | tools`), model
+  allowlist JSON, `updated_by`. Postgres is the configuration source of truth;
+  the gateway keeps window/cooldown counters in Redis.
 
 Migrations live in `prisma/migrations/`.
 
@@ -131,10 +138,12 @@ Audit logging adds:
   project: `request_id`, `api_key_id` (nullable, set null on key delete),
   provider/model, outcome enum (`allowed | redacted | blocked_pii |
   blocked_prompt_injection | blocked_dlp_unavailable | blocked_budget |
-  error`), status code,
+  blocked_loop | error`), status code,
   PII flag, DLP action, violation count, entity types, total/DLP/upstream
-  latencies, an error code, and an optional budget snapshot
-  (`budget_period`, `budget_limit`, `budget_used`). Raw prompts, responses, and
+  latencies, an error code, an optional budget snapshot
+  (`budget_period`, `budget_limit`, `budget_used`), and an optional loop
+  snapshot (`loop_fingerprint`, `loop_action`, `loop_repeat_count`,
+  `loop_window_seconds`, `loop_cooldown_until`). Raw prompts, responses, and
   PII values are never stored.
 
 ## Dashboard and usage
@@ -235,6 +244,45 @@ The dashboard derives usage from `audit_events`, not Redis, so the web app needs
 no Redis connection. Blocked requests appear as `blocked_budget` in the audit
 explorer and the dashboard KPI cards.
 
+## Loop protection and gateway cloud mode
+
+`/projects/:projectId/loop` ("Loop protection" tab) configures per-project
+recursive loop protection: enable toggle, counting window (10–3600s), repeat
+threshold (2–100), action (`block | cooldown`), cooldown seconds, fingerprint
+dimensions (`api_key | provider | model | prompt | tools`), and a model
+allowlist. Members, admins, and owners can edit; viewers see the same data
+read-only. The page shows the blocked count and grouped incidents for the
+selected range.
+
+Enforcement lives in the gateway, before budget admission, provider work, DLP,
+and any upstream call:
+
+- Postgres holds the loop config; Redis holds a per-fingerprint window counter
+  and an optional cooldown key. One Lua script checks the cooldown, increments
+  the window, and decides atomically.
+- Fingerprints are HMAC-SHA256 hashes (shared `GATEWAY_KEY_PEPPER`, truncated to
+  16 hex chars) over the selected dimensions. Prompt and tool content contribute
+  hashes only; raw prompts, messages, and tool payloads never leave the gateway.
+- The Nth matching request is the first blocked request (`repeatThreshold=5`
+  allows four and blocks the fifth).
+- Blocked requests return `429 loop_detected` with `x-occludra-loop:
+  blocked | cooldown`, repeat/window headers, and `Retry-After`. `block` waits
+  for the window to expire; `cooldown` keeps the fingerprint blocked for the
+  configured cooldown.
+- Loop-blocked requests are never admitted, so they do not consume budget and
+  cost no provider tokens.
+- A Redis or config outage fails **open** with `x-occludra-loop: unavailable`
+  and a warning log. Postgres auth failures remain fail-closed (`503`).
+- Model allowlist matches are exact and case-insensitive. No request header can
+  bypass loop protection.
+- Changes made in the UI reach the gateway within the shared config cache TTL
+  (default 30s).
+
+The control plane derives incidents from `blocked_loop` audit events grouped by
+fingerprint; there is no separate incident table. The dashboard exposes a loop
+card, a "Blocked — loop" KPI, and the audit explorer shows the loop snapshot.
+Budget usage excludes `blocked_loop` because those requests were never admitted.
+
 ### Gateway environment (cloud mode)
 
 These are server-side gateway variables, not `web/` variables:
@@ -247,7 +295,8 @@ These are server-side gateway variables, not `web/` variables:
 | `GATEWAY_KEY_PEPPER` | unset | Shared HMAC pepper; must match the web app. |
 | `CONTROL_PLANE_URL` | unset | e.g. `https://app.yourdomain.com` for audit ingestion. |
 | `AUDIT_INGEST_SECRET` | unset | Shared bearer secret for `POST /api/internal/audit-events`. |
-| `BUDGET_CACHE_TTL_SECONDS` | `30` | In-process cache TTL for key and budget lookups. |
-| `BUDGET_KEY_PREFIX` | `occludra:budget` | Redis key prefix for counters. |
+| `BUDGET_CACHE_TTL_SECONDS` | `30` | In-process cache TTL for key, budget, and loop lookups. |
+| `BUDGET_KEY_PREFIX` | `occludra:budget` | Redis key prefix for budget counters. |
+| `LOOP_KEY_PREFIX` | `occludra:loop` | Redis key prefix for loop window/cooldown counters. |
 
 `docker-compose.cloud.yml` starts the local Postgres and Redis used above.

@@ -424,5 +424,3 @@ class TestRedisLoopStore:
         keys, args = client.calls[0]
         assert keys == ["w", "c"]
         assert args == [3, 60, "cooldown", 300]
-PY
-echo done

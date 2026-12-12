@@ -135,6 +135,11 @@ describe("audit serialization and export safety", () => {
     budgetPeriod: null,
     budgetLimit: null,
     budgetUsed: null,
+    loopFingerprint: null,
+    loopAction: null,
+    loopRepeatCount: null,
+    loopWindowSeconds: null,
+    loopCooldownUntil: null,
     createdAt: new Date("2026-12-10T10:00:00.000Z"),
     apiKey: { maskedKey: "gate_live_abcd…1234" },
   };
