@@ -9,8 +9,21 @@ RUN groupadd -r aisg && useradd -r -g aisg -s /sbin/nologin aisg
 
 WORKDIR /app
 
+# The spaCy stack is large (~400MB model); tolerate slow/flaky networks by
+# raising pip's timeout and retry count instead of failing the whole build.
+ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_DEFAULT_TIMEOUT=180 \
+    PIP_RETRIES=10
+
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt && \
+# Split from the model download so a flaky ~400MB download does not force a
+# full reinstall of the Python dependency layer. The pip cache is a BuildKit
+# cache mount (not baked into the image) so retries after a network stall only
+# fetch the wheels that are still missing.
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install -r requirements.txt
+
+RUN --mount=type=cache,target=/root/.cache/pip \
     python -m spacy download en_core_web_lg
 
 COPY . .
