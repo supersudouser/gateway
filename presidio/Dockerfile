@@ -22,6 +22,7 @@ USER aisg
 EXPOSE 3000
 
 HEALTHCHECK --interval=15s --timeout=5s --retries=3 \
-    CMD python -c "import httpx; httpx.get('http://localhost:3000/health').raise_for_status()"
+    CMD ["python", "-c", "import os, httpx; httpx.get('http://localhost:' + os.environ.get('PORT', '3000') + '/health').raise_for_status()"]
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "3000"]
+# Honor $PORT for managed hosts (Railway) while keeping 3000 for compose.
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-3000}"]

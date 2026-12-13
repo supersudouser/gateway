@@ -164,6 +164,17 @@ The SDK adds typed responses, structured error handling (`DLPBlockError`, `Budge
 
 ---
 
+## Occludra Cloud (control plane)
+
+The repository also contains the hosted control plane: `web/` (Next.js +
+Prisma) and `docker-compose.cloud.yml` for local Postgres/Redis. Cloud mode is
+opt-in on the gateway (`CLOUD_MODE_ENABLED`), so self-hosted deployments keep
+authenticating from `config/gateway.yaml` and need no database.
+
+See [`docs/deployment.md`](docs/deployment.md) for the Vercel + Neon + Upstash +
+Railway runbook, and `web/.env.production.example` /
+`proxy-api/.env.production.example` for production environment templates.
+
 ## How It Works
 
 ```

@@ -54,6 +54,13 @@ gateway and Presidio services.
 5. Open <http://localhost:3000/signup>, create an account, then create an
    organization, a team, and a project from `/overview`.
 
+## Production deployment
+
+See [`../docs/deployment.md`](../docs/deployment.md) for Vercel + Neon + Upstash
++ Railway wiring. Use `web/.env.production.example` as the environment template,
+and run `npm run db:deploy` against the Neon **direct** URL before deploying code
+that needs a new schema.
+
 ## Environment variables
 
 | Variable | Purpose |

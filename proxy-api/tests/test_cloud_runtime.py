@@ -27,6 +27,16 @@ class TestSanitizeDsn:
         )
         assert out == "postgresql://u:p@localhost:5432/db"
 
+    def test_strips_neon_pooler_parameters(self):
+        out = sanitize_dsn(
+            "postgresql://u:p@ep-x-pooler.eu-central-1.aws.neon.tech/db"
+            "?sslmode=require&pgbouncer=true&connect_timeout=15"
+        )
+        assert out == (
+            "postgresql://u:p@ep-x-pooler.eu-central-1.aws.neon.tech/db"
+            "?sslmode=require"
+        )
+
     def test_returns_url_unchanged_without_query(self):
         url = "postgresql://u:p@localhost:5432/db"
         assert sanitize_dsn(url) == url

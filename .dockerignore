@@ -1,0 +1,28 @@
+# Build context for Dockerfile.gateway (repo root).
+# Keep the gateway image small and free of local secrets/artifacts.
+.git
+.gitignore
+.github
+web
+sdk
+presidio
+docs
+prompts
+node_modules
+**/node_modules
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/.mypy_cache
+**/.venv
+**/venv
+**/.env
+**/.env.*
+!**/.env.example
+**/.next
+**/.vercel
+**/*.tsbuildinfo
+**/coverage
+**/htmlcov
+.DS_Store
+Thumbs.db

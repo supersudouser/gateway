@@ -21,8 +21,16 @@ from .loop_protection import LoopService, PostgresLoopLoader, RedisLoopStore
 
 log = structlog.get_logger()
 
-# Prisma-specific DSN parameters that libpq/asyncpg reject as server settings.
-_UNSUPPORTED_DSN_PARAMS = {"schema", "connection_limit", "pool_timeout"}
+# Prisma/Neon pooler parameters that libpq/asyncpg reject as server settings.
+# Keep sslmode (asyncpg understands it); strip Prisma-only pooling hints so a
+# copied DATABASE_URL does not crash the gateway at startup.
+_UNSUPPORTED_DSN_PARAMS = {
+    "schema",
+    "connection_limit",
+    "pool_timeout",
+    "pgbouncer",
+    "connect_timeout",
+}
 
 
 def sanitize_dsn(url: str) -> str:
