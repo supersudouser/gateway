@@ -37,6 +37,7 @@ from ..models import (
     DLPViolation,
     Usage,
 )
+from ..project_config import ProjectConfigUnavailable, ensure_prompt_injection
 
 log = structlog.get_logger()
 router = APIRouter(prefix="/v1", tags=["proxy"])
@@ -280,7 +281,8 @@ async def chat_completions(
     # ── 2. Requested provider/model (validated in step 5) ────────────────────
     # Resolved before loop/budget so audit events still record the provider and
     # model the caller asked for.
-    model_name = request.headers.get("x-model") or body.model or settings.default_model
+    requested_model = request.headers.get("x-model") or body.model
+    model_name = requested_model or settings.default_model
     provider_name = request.headers.get("x-provider") or settings.default_provider
     body.model = model_name
 
@@ -382,8 +384,55 @@ async def chat_completions(
             detail=f"Unsupported provider: '{provider_name}'. Available: {', '.join(providers.list_providers())}",
         )
 
-    provider_keys = get_provider_keys()
-    api_key = provider_keys.get(provider_name)
+    if runtime is not None:
+        # Cloud mode: the control plane owns tenant credentials. Never fall back
+        # to the shared gateway.yaml keys, so one tenant cannot fund another.
+        if runtime.project_config is None:
+            rlog.error("project_config_unavailable", reason="not_configured")
+            emit("error", 503, error_code="config_unavailable")
+            raise HTTPException(
+                status_code=503,
+                detail={
+                    "error": "config_unavailable",
+                    "message": "Project configuration is unavailable. Contact your administrator.",
+                },
+            )
+
+        try:
+            credential = await runtime.project_config.credential(
+                project_id, provider_name
+            )
+        except ProjectConfigUnavailable:
+            rlog.error("project_config_unavailable", reason="credential_lookup")
+            emit("error", 503, error_code="config_unavailable")
+            raise HTTPException(
+                status_code=503,
+                detail={
+                    "error": "config_unavailable",
+                    "message": "Project configuration is temporarily unavailable. Retry shortly.",
+                },
+            )
+
+        if credential is None:
+            emit("error", 402, error_code="no_credentials")
+            raise HTTPException(
+                status_code=402,
+                detail={
+                    "error": "no_credentials",
+                    "message": f"No active credentials configured for provider '{provider_name}'. "
+                    f"Add one in the dashboard under project settings.",
+                },
+            )
+
+        api_key = credential.api_key
+
+        # A project default model applies only when the caller did not ask for one.
+        if credential.default_model and not requested_model:
+            model_name = credential.default_model
+            body.model = model_name
+    else:
+        api_key = get_provider_keys().get(provider_name)
+
     if not api_key:
         emit("error", 402, error_code="no_credentials")
         raise HTTPException(
@@ -398,10 +447,33 @@ async def chat_completions(
     rlog.info("provider_resolved", provider=provider_name, model=model_name)
 
     # ── 6. DLP policy enforcement ────────────────────────────────────────────
-    dlp_config = get_dlp_policy()
-    pii_action = dlp_config.get("action", "redact").lower()
-    score_threshold = dlp_config.get("confidence_threshold", 0.4)
-    entities = dlp_config.get("entities") or None
+    db_policy = None
+    if runtime is not None and runtime.project_config is not None:
+        try:
+            db_policy = await runtime.project_config.dlp_policy(project_id)
+        except ProjectConfigUnavailable:
+            rlog.error("project_config_unavailable", reason="policy_lookup")
+            emit("error", 503, error_code="config_unavailable")
+            raise HTTPException(
+                status_code=503,
+                detail={
+                    "error": "config_unavailable",
+                    "message": "Project configuration is temporarily unavailable. Retry shortly.",
+                },
+            )
+
+    if db_policy is not None:
+        pii_action = db_policy.action.lower()
+        score_threshold = min(1.0, max(0.0, float(db_policy.confidence_threshold)))
+        entities = list(db_policy.entities) or None
+    else:
+        dlp_config = get_dlp_policy()
+        pii_action = dlp_config.get("action", "redact").lower()
+        score_threshold = dlp_config.get("confidence_threshold", 0.4)
+        entities = dlp_config.get("entities") or None
+
+    # Prompt injection is always enforced, even if a stored policy omits it.
+    entities = ensure_prompt_injection(entities)
 
     violations_list: list[dict[str, Any]] = []
     redacted_user_prompt: str | None = None

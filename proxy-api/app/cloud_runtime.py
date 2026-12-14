@@ -18,6 +18,12 @@ from .budget import BudgetService, PostgresBudgetLoader, RedisBudgetStore
 from .cloud_auth import CloudKeyStore, UnavailableKeyStore
 from .config import Settings
 from .loop_protection import LoopService, PostgresLoopLoader, RedisLoopStore
+from .project_config import (
+    PostgresDlpPolicyLoader,
+    PostgresProviderCredentialLoader,
+    ProjectConfigService,
+    load_encryption_key,
+)
 
 log = structlog.get_logger()
 
@@ -59,6 +65,7 @@ class CloudRuntime:
     budget_service: BudgetService
     loop_service: LoopService
     audit_sink: AuditSink | None
+    project_config: ProjectConfigService | None = None
 
 
 async def build_cloud_runtime(settings: Settings) -> CloudRuntime | None:
@@ -150,6 +157,32 @@ async def build_cloud_runtime(settings: Settings) -> CloudRuntime | None:
     else:
         log.warning("audit_sink_not_configured")
 
+    # Provider credentials and DLP policy are per project in cloud mode. Without
+    # the shared encryption key the gateway cannot decrypt tenant keys, so the
+    # service stays disabled and the proxy fails closed (never YAML fallback).
+    project_config: ProjectConfigService | None = None
+    if pool is not None:
+        if settings.app_encryption_key:
+            try:
+                encryption_key = load_encryption_key(settings.app_encryption_key)
+            except ValueError:
+                log.error("cloud_project_config_disabled", reason="invalid_encryption_key")
+            else:
+                project_config = ProjectConfigService(
+                    PostgresProviderCredentialLoader(
+                        pool,
+                        cache_ttl_seconds=settings.cloud_config_cache_ttl_seconds,
+                    ),
+                    PostgresDlpPolicyLoader(
+                        pool,
+                        cache_ttl_seconds=settings.cloud_config_cache_ttl_seconds,
+                    ),
+                    encryption_key,
+                )
+                log.info("cloud_project_config_ready")
+        else:
+            log.warning("cloud_project_config_disabled", reason="missing_encryption_key")
+
     return CloudRuntime(
         pool=pool,
         redis=redis_client,
@@ -157,6 +190,7 @@ async def build_cloud_runtime(settings: Settings) -> CloudRuntime | None:
         budget_service=budget_service,
         loop_service=loop_service,
         audit_sink=audit_sink,
+        project_config=project_config,
     )
 
 

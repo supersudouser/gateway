@@ -171,6 +171,11 @@ Prisma) and `docker-compose.cloud.yml` for local Postgres/Redis. Cloud mode is
 opt-in on the gateway (`CLOUD_MODE_ENABLED`), so self-hosted deployments keep
 authenticating from `config/gateway.yaml` and need no database.
 
+In cloud mode the control-plane database is also the source of truth for
+per-project provider credentials and DLP policy (encrypted with
+`APP_ENCRYPTION_KEY`, cached ~30s). Provider keys are never read from
+`gateway.yaml` in that mode.
+
 See [`docs/deployment.md`](docs/deployment.md) for the Vercel + Neon + Upstash +
 Railway runbook, and `web/.env.production.example` /
 `proxy-api/.env.production.example` for production environment templates.

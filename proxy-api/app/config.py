@@ -48,6 +48,12 @@ class Settings(BaseSettings):
     budget_key_prefix: str = "occludra:budget"
     loop_key_prefix: str = "occludra:loop"
 
+    # Shared with web/ (AES-256-GCM at rest). Required to decrypt tenant provider
+    # credentials; when empty, DB-backed credentials are disabled and the
+    # gateway fails closed instead of falling back to gateway.yaml keys.
+    app_encryption_key: str = ""
+    cloud_config_cache_ttl_seconds: int = 30
+
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8", "extra": "ignore"}
 
 

@@ -15,6 +15,8 @@ httpx~=0.27.0
 # Cloud mode (optional at runtime; required when CLOUD_MODE_ENABLED=true)
 asyncpg~=0.30.0
 redis~=5.2.0
+# Decrypts tenant provider credentials at rest (AES-256-GCM, shared with web/).
+cryptography~=44.0
 
 # Structured Logging
 structlog~=24.4.0

@@ -13,12 +13,14 @@ Operator runbook for the hosted MVP:
 Clients call the gateway (`https://api.<domain>/v1/...`) with a `gate_live_…`
 key. The dashboard (`app.<domain>`) is only for people.
 
-> **Known limitation until phase 7B ships:** cloud mode authenticates keys,
-> enforces budgets/loops, and emits audit events from Postgres, but the gateway
-> still reads provider API keys and the DLP policy from `config/gateway.yaml`.
-> Configure at least one provider key in the gateway service env until then
-> (`GROQ_API_KEY`, `OPENAI_API_KEY`, …). Dashboard provider/DLP edits are stored
-> for later use but do not affect traffic yet.
+> **Tenant configuration lives in Postgres.** Provider API keys and the DLP
+> policy are read per project from the control-plane database, so dashboard
+> edits take effect on hosted traffic within ~30s (the config cache TTL).
+> In cloud mode the gateway never falls back to the shared `gateway.yaml`
+> provider keys: a project without an active credential returns HTTP 402.
+> The gateway must receive `APP_ENCRYPTION_KEY` with the **same value as
+> Vercel**, or credentials cannot be decrypted (503, fail closed). Rotating
+> that key requires re-saving every tenant credential afterwards.
 
 ---
 
@@ -49,7 +51,7 @@ Store them in a password manager before pasting into Vercel/Railway.
 | Secret | Vercel | Railway gateway | Notes |
 | --- | --- | --- | --- |
 | `AUTH_SECRET` | yes | no | Rotating it logs everyone out. |
-| `APP_ENCRYPTION_KEY` | yes | no (yes in 7B) | Encrypts provider credentials at rest. |
+| `APP_ENCRYPTION_KEY` | yes | yes | Encrypts provider credentials at rest; must match exactly. Rotating it requires re-saving every tenant credential. |
 | `GATEWAY_KEY_PEPPER` | yes | yes | Must match exactly; rotating invalidates all gateway keys. |
 | `AUDIT_INGEST_SECRET` | yes | yes | Must match exactly. |
 
@@ -147,8 +149,10 @@ cannot reach Railway's private network.
    - `CLOUD_DATABASE_URL=<Neon direct URL>`
    - `REDIS_URL=<Upstash rediss:// URL>`
    - `GATEWAY_KEY_PEPPER`, `AUDIT_INGEST_SECRET`
+   - `APP_ENCRYPTION_KEY` (same value as Vercel; required to decrypt tenant
+     provider credentials)
    - `CONTROL_PLANE_URL=https://app.<domain>`
-   - at least one provider key (`GROQ_API_KEY`, `OPENAI_API_KEY`, …) until 7B
+   - `CLOUD_CONFIG_CACHE_TTL_SECONDS=30` (optional; provider/DLP cache TTL)
 3. Healthcheck: `/health` (200 healthy, 207 degraded while Presidio warms up).
 4. Generate a public domain and attach `api.<domain>`; target container port
    8000. Railway terminates TLS.
@@ -202,8 +206,10 @@ curl -sS -D - -X POST https://api.<domain>/v1/chat/completions \
    confirm `429 loop_detected`.
 7. Stop Presidio: the next request must fail closed with `500
    security_processing_error` (never forwarded unscanned).
-8. Remove a provider key: requests return `502 upstream_auth_error` /
-   `402 no_credentials`.
+8. Switch the project policy to `block` and send a PII prompt: expect `400
+   blocked_pii` within the config cache TTL.
+9. Disable the project's provider credential (or delete it): requests return
+   `402 no_credentials`. The gateway must not fall back to `gateway.yaml` keys.
 
 ---
 
@@ -268,7 +274,7 @@ The SDK's built-in default is the vendor cloud URL; always pass `base_url` (or
 | `prisma migrate deploy` fails on the pooler | Use the direct Neon URL and remove `pgbouncer`/`connection_limit`. |
 | Presidio restart/OOM | Increase Railway memory; the spaCy `en_core_web_lg` model is baked into the image at build time and loaded into RAM at startup (~500MB+). |
 | Gateway starts with no providers | Image built without `config/` (use `Dockerfile.gateway` from the repo root, not `proxy-api/Dockerfile`). |
-| Requests `502 upstream_auth_error` | Provider key missing/invalid in the gateway env (until 7B). |
+| Requests `502 upstream_auth_error` | The project provider key was rejected by the provider. Re-save it in the dashboard. |
 | Audit page stays empty | `CONTROL_PLANE_URL` / `AUDIT_INGEST_SECRET` mismatch; ingestion returns `401`, or `503` when the secret is unset in Vercel. |
 
 ---

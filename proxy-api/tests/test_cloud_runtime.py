@@ -50,3 +50,5 @@ class TestCloudModeConfig:
         settings = Settings(_env_file=None)
         assert settings.cloud_mode_enabled is False
         assert settings.budget_cache_ttl_seconds == 30
+        assert settings.app_encryption_key == ""
+        assert settings.cloud_config_cache_ttl_seconds == 30
