@@ -20,10 +20,10 @@ COPY requirements.txt .
 # full reinstall of the Python dependency layer. The pip cache is a BuildKit
 # cache mount (not baked into the image) so retries after a network stall only
 # fetch the wheels that are still missing.
-RUN --mount=type=cache,target=/root/.cache/pip \
+RUN --mount=type=cache,id=s/56312d42-2156-4909-8eb3-07baa9e7fdfe-/root/.cache/pip,target=/root/.cache/pip \
     pip install -r requirements.txt
 
-RUN --mount=type=cache,target=/root/.cache/pip \
+RUN --mount=type=cache,id=s/56312d42-2156-4909-8eb3-07baa9e7fdfe-/root/.cache/pip,target=/root/.cache/pip \
     python -m spacy download en_core_web_lg
 
 COPY . .
