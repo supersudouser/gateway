@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://github.com/occludra/gateway">
-    <img alt="Occludra — AI Security Gateway" src="https://occludra.ai/og.png" width="600" />
+    <img alt="Ladon — AI Security Gateway" src="https://occludra.ai/og.png" width="600" />
   </a>
 </p>
 
@@ -30,7 +30,7 @@
 
 ```
                            ┌─────────────────────────────┐
-                           │        Occludra Gateway      │
+                           │        Ladon Gateway        │
     ┌──────────┐           │                              │           ┌──────────────┐
     │          │  POST     │  1. Auth (API key)           │           │              │
     │ Your App ├──────────▸│  2. Resolve provider/model   │──────────▸│ LLM Provider │
@@ -144,7 +144,7 @@ Typed responses, structured errors, async support, and model discovery. → [Ful
 
 ## OSS vs Managed Cloud
 
-This repo gives you the core AI security proxy. The managed [Occludra Cloud](https://occludra.ai) adds everything you need to run it across teams at scale.
+This repo gives you the core AI security proxy. The managed [Ladon Cloud](https://occludra.ai) adds everything you need to run it across teams at scale.
 
 | | OSS (this repo) | [Cloud](https://occludra.ai) |
 |---|:---:|:---:|

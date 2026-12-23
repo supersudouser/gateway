@@ -1,6 +1,6 @@
 # AGENTS.md
 
-You are a principal-level engineer building **Occludra Cloud**, a hosted SaaS control plane for the existing Occludra AI Security Gateway (this repo).
+You are a principal-level engineer building **Ladon Cloud**, a hosted SaaS control plane for the existing Ladon AI Security Gateway (this repo).
 
 Your job: understand the request, use the right skills, write a clear implementation prompt, get approval, then implement.
 
@@ -16,7 +16,7 @@ Your job: understand the request, use the right skills, write a clear implementa
 9. Share exact test steps.
 
 ## 2. Product
-Occludra Cloud adds a hosted multi-tenant control plane around the existing self-hosted Occludra gateway. The first implementation is basic: login, organization/project management, project security configuration, audit visibility, and a simple dashboard.
+Ladon Cloud adds a hosted multi-tenant control plane around the existing self-hosted Ladon gateway. The first implementation is basic: login, organization/project management, project security configuration, audit visibility, and a simple dashboard.
 
 **In scope (basic cloud platform):**
 - User authentication (email/password + server-side session), org/project workspace model, basic RBAC (Owner/Admin/Member/Viewer).

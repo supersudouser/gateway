@@ -1,4 +1,4 @@
-// Occludra Cloud control-plane schema.
+// Ladon Cloud control-plane schema.
 // The gateway data plane (proxy-api/) remains the source of truth for request
 // security. This database stores tenants, workspace structure, and metadata.
 

@@ -231,7 +231,7 @@ export type AuditCsvInput = {
 /** CSV with a metadata preamble, then one row per event. Metadata only. */
 export function buildAuditCsv(input: AuditCsvInput): string {
   const metadata = [
-    "# Occludra Cloud audit export",
+    "# Ladon Cloud audit export",
     `# Project: ${sanitizeMetadataValue(input.project.name)} (${input.project.id})`,
     `# Generated: ${input.generatedAt.toISOString()}`,
     `# Filters: ${sanitizeMetadataValue(auditFilterSummary(input.filters))}`,

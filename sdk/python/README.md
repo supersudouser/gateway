@@ -1,10 +1,10 @@
-# aisg — Occludra Python SDK
+# aisg — Ladon Python SDK
 
 [![PyPI](https://img.shields.io/pypi/v/aisg.svg)](https://pypi.org/project/aisg/)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
 
-Python SDK for [Occludra](https://occludra.ai) — PII redaction, prompt injection defense, and smart cost routing for any LLM.
+Python SDK for [Ladon](https://occludra.ai) — PII redaction, prompt injection defense, and smart cost routing for any LLM.
 
 Works with both the **managed cloud** service and **self-hosted** (Docker) deployments.
 
@@ -111,7 +111,7 @@ response = client.chat.create(
 
 ### OpenAI SDK Compatibility
 
-The Occludra API is fully OpenAI-compatible. You can also use the OpenAI SDK directly:
+The Ladon API is fully OpenAI-compatible. You can also use the OpenAI SDK directly:
 
 ```python
 from openai import OpenAI
@@ -127,7 +127,7 @@ response = client.chat.completions.create(
 )
 ```
 
-The Occludra SDK adds typed metadata, structured error handling, and model discovery on top.
+The Ladon SDK adds typed metadata, structured error handling, and model discovery on top.
 
 ## Model Discovery
 

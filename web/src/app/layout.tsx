@@ -5,10 +5,10 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Occludra Cloud",
-    template: "%s · Occludra Cloud",
+    default: "Ladon Cloud",
+    template: "%s · Ladon Cloud",
   },
-  description: "Hosted control plane for the Occludra AI Security Gateway.",
+  description: "Hosted control plane for the Ladon AI Security Gateway.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {

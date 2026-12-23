@@ -1,6 +1,6 @@
-# Contributing to Occludra
+# Contributing to Ladon
 
-Thanks for your interest in contributing to Occludra.
+Thanks for your interest in contributing to Ladon.
 
 ## Getting Started
 

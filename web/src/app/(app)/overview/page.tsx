@@ -40,7 +40,7 @@ export default async function OverviewPage() {
           Welcome{user.name ? `, ${user.name}` : ""}
         </h1>
         <p className="mt-1 text-sm text-slate-400">
-          Manage organizations and projects for your Occludra Cloud control plane.
+          Manage organizations and projects for your Ladon Cloud control plane.
         </p>
       </div>
 

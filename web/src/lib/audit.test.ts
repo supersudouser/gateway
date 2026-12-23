@@ -172,7 +172,7 @@ describe("audit serialization and export safety", () => {
       events: [view],
     });
 
-    expect(csv).toContain("# Occludra Cloud audit export");
+    expect(csv).toContain("# Ladon Cloud audit export");
     expect(csv).toContain("# Project: Acme / Prod (proj_1)");
     expect(csv).toContain("# Generated: 2026-12-10T12:00:00.000Z");
     expect(csv).toContain("# Filters: outcome=redacted");

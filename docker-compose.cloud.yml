@@ -1,4 +1,4 @@
-# Development-only Postgres for the Occludra Cloud control plane.
+# Development-only Postgres for the Ladon Cloud control plane.
 # Does not alter the existing self-hosted data plane in docker-compose.yml.
 #
 #   docker compose -f docker-compose.cloud.yml up -d

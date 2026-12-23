@@ -7,17 +7,17 @@
 [![Star on GitHub](https://img.shields.io/badge/GitHub-Star_⭐-yellow)](https://github.com/occludra/gateway/stargazers)
 [![Last Commit](https://img.shields.io/github/last-commit/occludra/gateway)](https://github.com/occludra/gateway/commits/main)
 
-# Occludra — AI Security Gateway
+# Ladon — AI Security Gateway
 
 ### Open-source AI firewall & LLM proxy with built-in PII redaction, prompt injection blocking, secret leak prevention, and enterprise governance (SSO, RBAC, SIEM).
 
-Occludra is a vendor-neutral AI governance layer that sits between your application and any LLM provider. It scans every request for sensitive data and attacks — and redacts or blocks them before anything reaches the model. Self-hosted via Docker, OpenAI SDK compatible, Apache 2.0.
+Ladon is a vendor-neutral AI governance layer that sits between your application and any LLM provider. It scans every request for sensitive data and attacks — and redacts or blocks them before anything reaches the model. Self-hosted via Docker, OpenAI SDK compatible, Apache 2.0.
 
-> *Your LLM provider should never see your users' emails, SSNs, or API keys. Occludra makes sure it doesn't.*
+> *Your LLM provider should never see your users' emails, SSNs, or API keys. Ladon makes sure it doesn't.*
 
 > **Prefer zero setup?** Try the managed cloud version free → [occludra.ai](https://occludra.ai) — 1M credits, no credit card required.
 
-### Why Occludra?
+### Why Ladon?
 
 - **PII redaction** — emails, phone numbers, credit cards, SSNs, names, locations, IP addresses
 - **Secret detection** — API keys, AWS credentials, GitHub tokens, private keys
@@ -33,7 +33,7 @@ Occludra is a vendor-neutral AI governance layer that sits between your applicat
 - **Hybrid VPC deployment** — compiled Go proxy in your network, prompts never leave your VPC (cloud)
 
 ```
-Your App  ──▸  Occludra Gateway  ──▸  Presidio (PII scan)  ──▸  LLM Provider
+Your App  ──▸  Ladon Gateway  ──▸  Presidio (PII scan)  ──▸  LLM Provider
                     │                                            │
                     │◂── redacted or blocked ──────────────────▸│
                     │◂── clean response ────────────────────────│
@@ -43,7 +43,7 @@ Your App  ──▸  Occludra Gateway  ──▸  Presidio (PII scan)  ──▸
 
 ### Who is this for?
 
-| Use case | How Occludra helps |
+| Use case | How Ladon helps |
 |---|---|
 | **Building AI features into your app** | Prevent user PII from leaking into LLM prompts — emails, SSNs, credit cards auto-redacted |
 | **Using ChatGPT/Claude APIs in production** | Drop-in proxy that adds security without changing your code |
@@ -135,7 +135,7 @@ print(response.choices[0].message.content)
 # The LLM never saw the SSN — it was redacted before forwarding.
 ```
 
-**5. Or use the Occludra Python SDK**
+**5. Or use the Ladon Python SDK**
 
 ```bash
 pip install aisg
@@ -164,7 +164,7 @@ The SDK adds typed responses, structured error handling (`DLPBlockError`, `Budge
 
 ---
 
-## Occludra Cloud (control plane)
+## Ladon Cloud (control plane)
 
 The repository also contains the hosted control plane: `web/` (Next.js +
 Prisma) and `docker-compose.cloud.yml` for local Postgres/Redis. Cloud mode is
@@ -184,7 +184,7 @@ Railway runbook, and `web/.env.production.example` /
 
 ```
                            ┌─────────────────────────────┐
-                           │        Occludra Gateway      │
+                           │        Ladon Gateway        │
     ┌──────────┐           │                              │           ┌──────────────┐
     │          │  POST     │  1. Auth (API key)           │           │              │
     │ Your App ├──────────▸│  2. Resolve provider/model   │──────────▸│ LLM Provider │
@@ -466,7 +466,7 @@ gateway/
 
 ## Security Model
 
-- **FAIL-CLOSED BY DEFAULT** — if Presidio is unreachable, requests are **blocked**, never forwarded unscanned. Most competing proxies fail-open for convenience. Occludra treats an unreachable safety layer as a hard stop.
+- **FAIL-CLOSED BY DEFAULT** — if Presidio is unreachable, requests are **blocked**, never forwarded unscanned. Most competing proxies fail-open for convenience. Ladon treats an unreachable safety layer as a hard stop.
 - **Auth by default** — API key authentication is enabled out of the box
 - **No telemetry** — zero external calls, no analytics, no phone-home
 - **Secret scrubbing** — structured logs automatically mask API keys and tokens
@@ -487,7 +487,7 @@ This split keeps the OSS powerful and transparent while reserving the intelligen
 
 ## OSS vs Cloud
 
-This repo gives you the core AI security proxy. The managed [Occludra Cloud](https://occludra.ai) adds everything you need to run it across teams at scale.
+This repo gives you the core AI security proxy. The managed [Ladon Cloud](https://occludra.ai) adds everything you need to run it across teams at scale.
 
 | | OSS (this repo) | Cloud |
 |---|:---:|:---:|
@@ -561,7 +561,7 @@ Found a vulnerability? Please read [SECURITY.md](SECURITY.md) for responsible di
 
 ---
 
-### ⭐ If Occludra is useful, consider starring the repo — it helps others discover it.
+### ⭐ If Ladon is useful, consider starring the repo — it helps others discover it.
 
 ---
 

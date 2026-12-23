@@ -1,6 +1,6 @@
-# Occludra Cloud — control plane (`web/`)
+# Ladon Cloud — control plane (`web/`)
 
-Next.js App Router control plane for Occludra Cloud. Prompt 00 covers the
+Next.js App Router control plane for Ladon Cloud. Prompt 00 covers the
 foundation: email/password auth, organizations, teams, projects, and role-based
 access control (owner/admin/member/viewer).
 

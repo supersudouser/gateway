@@ -1,6 +1,6 @@
 # Security Policy
 
-Occludra (AI Security Gateway) is a security product. We take vulnerability reports seriously.
+Ladon (AI Security Gateway) is a security product. We take vulnerability reports seriously.
 
 ## Reporting a Vulnerability
 
@@ -38,7 +38,7 @@ We credit all confirmed vulnerability reporters in our release notes (unless you
 
 ## Security Best Practices
 
-When deploying Occludra:
+When deploying Ladon:
 
 - Always set a strong `AISG_API_KEY` — never deploy with the default key
 - Run behind a reverse proxy (nginx, Caddy, Traefik) with TLS in production

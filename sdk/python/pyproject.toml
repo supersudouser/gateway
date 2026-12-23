@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "aisg"
 dynamic = ["version"]
-description = "Python SDK for Occludra (AI Security Gateway) — PII redaction, prompt injection defense, and smart routing for any LLM."
+description = "Python SDK for Ladon (AI Security Gateway) — PII redaction, prompt injection defense, and smart routing for any LLM."
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.9"
