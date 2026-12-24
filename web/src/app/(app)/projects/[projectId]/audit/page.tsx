@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { AuditFilters } from "@/components/audit/audit-filters";
 import { AuditTable } from "@/components/audit/audit-table";
+import { HelpTip } from "@/components/ui/help-tip";
 import {
   auditFilterParams,
   parseAuditFilters,
@@ -49,7 +50,14 @@ export default async function ProjectAuditPage({
   return (
     <div className="space-y-4">
       <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4">
-        <h2 className="text-sm font-semibold text-white">Request audit log</h2>
+        <div className="flex items-center gap-1.5">
+          <h2 className="text-sm font-semibold text-white">Request audit log</h2>
+          <HelpTip label="Audit events">
+            One event is recorded per gateway request with outcome, status,
+            provider, model, detections, entity types, and latencies. Prompts,
+            responses, and PII values are never stored.
+          </HelpTip>
+        </div>
         <p className="mt-1 text-xs text-slate-400">
           Metadata-only record of gateway requests: outcomes, detections, latency, and status.
           Raw prompts, responses, and PII values are never stored.

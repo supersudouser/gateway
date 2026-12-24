@@ -195,7 +195,7 @@ In the dashboard:
 curl -sS -D - -X POST https://api.<domain>/v1/chat/completions \
   -H "Authorization: Bearer gate_live_..." \
   -H "Content-Type: application/json" \
-  -d '{"model":"llama-3.3-70b-versatile","messages":[{"role":"user","content":"hello"}]}'
+  -d '{"model":"openai/gpt-oss-120b","messages":[{"role":"user","content":"hello"}]}'
 ```
 
 4. Confirm an audit event appears in the project's Audit tab and the dashboard

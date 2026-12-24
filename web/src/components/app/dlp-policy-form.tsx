@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
+import { HelpTip } from "@/components/ui/help-tip";
 import { readApiError } from "@/lib/api-client";
 import {
   DLP_ENTITY_GROUPS,
@@ -87,7 +88,16 @@ export function DlpPolicyForm({ projectId, initialPolicy, canManage }: DlpPolicy
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
-        <h2 className="text-sm font-semibold text-white">When sensitive data is detected</h2>
+        <div className="flex items-center gap-1.5">
+          <h2 className="text-sm font-semibold text-white">
+            When sensitive data is detected
+          </h2>
+          <HelpTip label="Redact vs block">
+            Redact replaces detected values with [REDACTED] and forwards the
+            request. Block rejects the request before it reaches the provider.
+            Prompt injection is always blocked regardless of this choice.
+          </HelpTip>
+        </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <label
             className={`cursor-pointer rounded-lg border p-4 transition ${
@@ -138,7 +148,14 @@ export function DlpPolicyForm({ projectId, initialPolicy, canManage }: DlpPolicy
       <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold text-white">Confidence threshold</h2>
+            <div className="flex items-center gap-1.5">
+              <h2 className="text-sm font-semibold text-white">Confidence threshold</h2>
+              <HelpTip label="Confidence threshold">
+                Presidio reports a confidence score for each detection. Matches
+                at or above this threshold trigger the chosen action. Lower values
+                catch more but may flag benign text; higher values are stricter.
+              </HelpTip>
+            </div>
             <p className="mt-1 text-xs text-slate-400">
               Lower values catch more matches but may redact benign text.
             </p>
@@ -161,7 +178,13 @@ export function DlpPolicyForm({ projectId, initialPolicy, canManage }: DlpPolicy
       </section>
 
       <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
-        <h2 className="text-sm font-semibold text-white">Entities to detect</h2>
+        <div className="flex items-center gap-1.5">
+          <h2 className="text-sm font-semibold text-white">Entities to detect</h2>
+          <HelpTip label="DLP entities">
+            Only checked entity types are scanned for. PROMPT_INJECTION is
+            locked on: prompt injection is always blocked and cannot be disabled.
+          </HelpTip>
+        </div>
         <p className="mt-1 text-xs text-slate-400">
           Prompt injection is always blocked and cannot be disabled.
         </p>

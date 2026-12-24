@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
+import { HelpTip } from "@/components/ui/help-tip";
 import { readApiError } from "@/lib/api-client";
 import {
   BUDGET_PERIODS,
@@ -98,7 +99,15 @@ export function BudgetForm({
       <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold text-white">Request budget</h2>
+            <div className="flex items-center gap-1.5">
+              <h2 className="text-sm font-semibold text-white">Request budget</h2>
+              <HelpTip label="Request budgets">
+                Enforced in the gateway using Redis counters. Every admitted
+                request counts toward the limit, including requests later blocked
+                by DLP. Once the limit is reached, further requests return 429
+                until the period resets.
+              </HelpTip>
+            </div>
             <p className="mt-1 text-xs text-slate-400">
               Limits how many gateway requests this project may make per period.
               Counts every admitted request, including ones later blocked by DLP.

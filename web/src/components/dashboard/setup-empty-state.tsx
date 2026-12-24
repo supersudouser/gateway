@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { HelpTip } from "@/components/ui/help-tip";
 import type { UsageSetup } from "@/lib/usage";
 
 type ChecklistItem = {
@@ -53,10 +54,21 @@ export function SetupEmptyState({
 
   return (
     <section className="rounded-xl border border-dashed border-slate-700 bg-slate-900/40 p-6">
-      <h2 className="text-lg font-semibold text-white">No traffic yet</h2>
+      <div className="flex items-center gap-1.5">
+        <h2 className="text-lg font-semibold text-white">No traffic yet</h2>
+        <HelpTip label="How Ladon Cloud works">
+          Your app sends requests to the Ladon gateway instead of a provider
+          directly. The gateway scans each request for PII/secrets and prompt
+          injection, then forwards it upstream and records metadata-only audit
+          events for this dashboard.
+        </HelpTip>
+      </div>
       <p className="mt-1 max-w-2xl text-sm text-slate-400">
-        Finish setup, then send a request through the gateway. This dashboard fills in
-        from metadata-only audit events as soon as traffic arrives.
+        Finish setup, then send a request through the gateway. This dashboard
+        fills in from metadata-only audit events as soon as traffic arrives.{" "}
+        <Link href="/pitch" className="text-cyan-400 hover:text-cyan-300">
+          See how it works →
+        </Link>
       </p>
 
       <ol className="mt-5 grid gap-3 md:grid-cols-3">

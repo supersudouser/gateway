@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
+import { HelpTip } from "@/components/ui/help-tip";
 import { readApiError } from "@/lib/api-client";
 import {
   FINGERPRINT_DIMENSIONS,
@@ -134,7 +135,18 @@ export function LoopProtectionForm({
       <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold text-white">Recursive loop protection</h2>
+            <div className="flex items-center gap-1.5">
+              <h2 className="text-sm font-semibold text-white">
+                Recursive loop protection
+              </h2>
+              <HelpTip label="Recursive loop protection">
+                Runs before budget, DLP, and upstream calls. Requests are
+                fingerprinted over the selected dimensions; when the same
+                fingerprint repeats within the window and crosses the threshold,
+                the configured action blocks or cools down repeats. Loop-blocked
+                requests never consume budget or provider cost.
+              </HelpTip>
+            </div>
             <p className="mt-1 text-xs text-slate-400">
               Fingerprints each request and blocks repeats that cross the threshold.
               The check runs before budget, DLP, and any upstream call, so blocked
@@ -274,7 +286,7 @@ export function LoopProtectionForm({
             onChange={(event) => setAllowlist(event.target.value)}
             disabled={!canManage || pending}
             rows={3}
-            placeholder={"One model per line, e.g.\nllama-3.3-70b-versatile"}
+            placeholder={"One model per line, e.g.\nopenai/gpt-oss-120b"}
             className={`${inputClass} font-mono text-xs`}
           />
           <span className="mt-1 block text-[11px] text-slate-500">

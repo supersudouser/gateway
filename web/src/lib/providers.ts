@@ -23,7 +23,7 @@ export type ProviderDefinition = {
 };
 
 export const PROVIDERS: readonly ProviderDefinition[] = [
-  { id: "groq", label: "Groq", defaultModel: "llama-3.3-70b-versatile" },
+  { id: "groq", label: "Groq", defaultModel: "openai/gpt-oss-120b" },
   { id: "openai", label: "OpenAI", defaultModel: "gpt-4.1-mini" },
   { id: "anthropic", label: "Anthropic", defaultModel: "claude-sonnet-4-6-20260217" },
   {

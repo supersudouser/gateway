@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     presidio_url: str = "http://presidio:3000"
 
     default_provider: str = "groq"
-    default_model: str = "llama-3.3-70b-versatile"
+    default_model: str = "openai/gpt-oss-120b"
 
     upstream_timeout_seconds: int = 60
 

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
+import { HelpTip } from "@/components/ui/help-tip";
 import { readApiError } from "@/lib/api-client";
 
 import { OneTimeSecret } from "./one-time-secret";
@@ -145,9 +146,17 @@ export function GatewayKeysPanel({ projectId, initialKeys, canManage }: GatewayK
 
       {canManage ? (
         <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
-          <h2 className="text-sm font-semibold text-white">Create a gateway key</h2>
+          <div className="flex items-center gap-1.5">
+            <h2 className="text-sm font-semibold text-white">Create a gateway key</h2>
+            <HelpTip label="Gateway keys">
+              Gateway keys authenticate your application to the Ladon gateway.
+              They are not provider API keys — add provider keys under Providers.
+              The raw key is displayed once; only a hash is stored.
+            </HelpTip>
+          </div>
           <p className="mt-1 text-xs text-slate-400">
-            Customer apps use this key as <code className="text-slate-300">Authorization: Bearer …</code>{" "}
+            Customer apps use this key as{" "}
+            <code className="text-slate-300">Authorization: Bearer gate_live_…</code>{" "}
             against the gateway API. The raw key is shown once.
           </p>
           <form onSubmit={handleCreate} className="mt-3 flex flex-col gap-3 sm:flex-row">

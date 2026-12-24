@@ -24,7 +24,7 @@ class TestSettingsDefaults:
     def test_default_provider_and_model(self):
         s = Settings()
         assert s.default_provider == "groq"
-        assert "llama" in s.default_model.lower()
+        assert s.default_model == "openai/gpt-oss-120b"
 
     def test_default_rate_limit(self):
         s = Settings()

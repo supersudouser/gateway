@@ -79,7 +79,7 @@ curl http://localhost:8000/v1/chat/completions \
   -H "Authorization: Bearer change-me-to-a-real-secret" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "llama-3.3-70b-versatile",
+    "model": "openai/gpt-oss-120b",
     "messages": [{"role": "user", "content": "My email is alice@acme.com and SSN is 123-45-6789"}]
   }'
 ```
@@ -97,7 +97,7 @@ from aisg import AISG
 
 client = AISG(api_key="your-gateway-key", base_url="http://localhost:8000/v1")
 response = client.chat.create(
-    model="llama-3.3-70b-versatile",
+    model="openai/gpt-oss-120b",
     messages=[{"role": "user", "content": "My email is alice@acme.com"}],
 )
 print(response.aisg_metadata.pii_detected)  # True

@@ -100,7 +100,7 @@ curl http://localhost:8000/v1/chat/completions \
   -H "Authorization: Bearer change-me-to-a-real-secret" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "llama-3.3-70b-versatile",
+    "model": "openai/gpt-oss-120b",
     "messages": [
       {"role": "user", "content": "Summarize this: my email is alice@acme.com"}
     ]
@@ -137,7 +137,7 @@ client = AISG(
 )
 
 response = client.chat.create(
-    model="llama-3.3-70b-versatile",
+    model="openai/gpt-oss-120b",
     messages=[{"role": "user", "content": "My email is alice@acme.com"}],
 )
 

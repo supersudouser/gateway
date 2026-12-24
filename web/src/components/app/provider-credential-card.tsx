@@ -5,6 +5,8 @@ import { useState, type FormEvent } from "react";
 
 import { readApiError } from "@/lib/api-client";
 
+import { HelpTip } from "@/components/ui/help-tip";
+
 type ProviderOption = {
   id: string;
   label: string;
@@ -122,12 +124,19 @@ export function ProviderCredentialCard({
 
       <form onSubmit={handleSave} className="mt-4 space-y-3">
         <div>
-          <label
-            htmlFor={`api-key-${provider.id}`}
-            className="mb-1 block text-xs font-medium text-slate-400"
-          >
-            {credential ? "Replace API key" : "API key"}
-          </label>
+          <div className="mb-1 flex items-center gap-1.5">
+            <label
+              htmlFor={`api-key-${provider.id}`}
+              className="text-xs font-medium text-slate-400"
+            >
+              {credential ? "Replace API key" : "API key"}
+            </label>
+            <HelpTip label="Provider API key">
+              Use the upstream API key from this provider&apos;s console (e.g.
+              Groq, OpenAI), not a Ladon gateway key. Gateway keys start with
+              gate_live_ and go under API keys.
+            </HelpTip>
+          </div>
           <input
             id={`api-key-${provider.id}`}
             type="password"
@@ -141,12 +150,19 @@ export function ProviderCredentialCard({
         </div>
 
         <div>
-          <label
-            htmlFor={`default-model-${provider.id}`}
-            className="mb-1 block text-xs font-medium text-slate-400"
-          >
-            Default model
-          </label>
+          <div className="mb-1 flex items-center gap-1.5">
+            <label
+              htmlFor={`default-model-${provider.id}`}
+              className="text-xs font-medium text-slate-400"
+            >
+              Default model
+            </label>
+            <HelpTip label="Default model">
+              Used for requests that omit a model. A model sent in the request
+              body overrides this value. Use the provider&apos;s current model
+              id (e.g. openai/gpt-oss-120b for Groq).
+            </HelpTip>
+          </div>
           <input
             id={`default-model-${provider.id}`}
             value={defaultModel}
